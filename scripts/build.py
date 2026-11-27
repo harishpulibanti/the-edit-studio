@@ -38,6 +38,7 @@ def page():
     js = rd(SRC, 'app.js')
     js = js.replace('%%DIAGRAMS%%', rd(SRC, 'diagrams.js').replace('%%MINI%%', rd(AST, 'mini_icons.json')))
     js = js.replace('%%FRAMES%%', rd(SRC, 'frames.js'))
+    js = js.replace('%%EXTRAS%%', rd(SRC, 'extras.js'))
     html = rd(SRC, 'src.html')
     html = html.replace('%%FONTCSS%%', font_css())
     html = html.replace('%%PHOTO%%', 'data:image/jpeg;base64,' + b64(AST, 'photo.jpg'))
@@ -48,11 +49,13 @@ CDN = {
     'html-to-image': '<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>',
     'jspdf': '<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>',
     'jszip': '<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>',
+    'qrcode': '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>',
 }
 LOCAL = {
     'html-to-image': ('html-to-image/dist/html-to-image.js', 'html-to-image.js'),
     'jspdf': ('jspdf/dist/jspdf.umd.min.js', 'jspdf.umd.min.js'),
     'jszip': ('jszip/dist/jszip.min.js', 'jszip.min.js'),
+    'qrcode': ('qrcode-generator/qrcode.js', 'qrcode.js'),
 }
 CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\' \'unsafe-inline\'; '
        'style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src data:; connect-src \'self\' data: blob:">\n')

@@ -15,6 +15,10 @@ You can also use TES in a browser at **https://harishpulibanti.github.io/the-edi
 
 ## What it does
 
+- **Backgrounds:** solid, gradient and radial fills, up to four soft light glows (like the newsletter's mint corner), photo backgrounds with blur and darkening, 17 patterns, film grain, and 25 presets
+- **Patterns and decor:** dots, halftones, waves, zigzags, echo outlines, sunbursts and more, in any shape
+- **Text effects:** shadow, lift, hollow, splice, outline, echo, glitch, neon, background box, curved text and gradient text
+- **Tools:** QR codes, copy and paste style, grid, margins and snap, find and replace, present mode
 - **Pages:** A4 newsletters, 16:9 and 4:3 slides, Instagram and LinkedIn sizes, or any custom size
 - **Templates:** the four-page RupeeMetrics Monthly layout, ready for each new issue
 - **Elements:** text with the green serif accent (`*like this*`), 30+ shapes, 3D shapes, icons (Lucide), charts, tables, arrows and connectors
@@ -22,7 +26,7 @@ You can also use TES in a browser at **https://harishpulibanti.github.io/the-edi
 - **Frames:** shape frames, collage grids, device mock-ups, Polaroids and photo layouts
 - **Photo editing:** brightness, contrast, saturation, warmth, looks, colour wash, fades, crop to shape, blend modes
 - **Effects:** shadows, glow, 3D depth, bevel, gloss, outlines, blur
-- **Export:** PDF, PNG (page, selection or all pages), web page, and the editable project file
+- **Export:** PDF, PNG and JPG (page, selection or all pages), web page, and the editable project file
 - **Free photo search** (Windows app) through Openverse, with licence credits kept
 
 Designs are saved to **Documents › TES**; exports go to **Documents › TES › Exports**.

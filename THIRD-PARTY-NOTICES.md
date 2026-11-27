@@ -11,6 +11,7 @@ TES bundles or loads the following open-source work. Each keeps its own licence.
 | [html-to-image](https://github.com/bubkoo/html-to-image) | PNG and PDF rendering | MIT License |
 | [jsPDF](https://github.com/parallax/jsPDF) | PDF files | MIT License |
 | [JSZip](https://github.com/Stuk/jszip) | Zip downloads | MIT License |
+| [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) | QR codes | MIT License |
 | [Electron](https://www.electronjs.org) | Windows app shell | MIT License |
 | [electron-builder](https://www.electron.build) / [electron-updater](https://www.electron.build/auto-update) | Installer and automatic updates | MIT License |
 

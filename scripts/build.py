@@ -70,6 +70,8 @@ def main():
     with open(os.path.join(web, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
     shutil.copy(os.path.join(AST, 'icons.json'), web)
+    shutil.rmtree(os.path.join(web, 'iconsets'), ignore_errors=True)
+    shutil.copytree(os.path.join(AST, 'iconsets'), os.path.join(web, 'iconsets'))
     if '--web-only' in sys.argv:
         print('Built dist/web/index.html (%d KB)' % (len(html) // 1024))
         return
@@ -90,6 +92,7 @@ def main():
     with open(os.path.join(app, 'icons.js'), 'w', encoding='utf-8') as f:
         f.write('window.__ICONS=' + rd(AST, 'icons.json') + ';')
     shutil.copy(os.path.join(ROOT, 'desktop', 'build', 'icon.png'), os.path.join(app, 'icon.png'))
+    shutil.copytree(os.path.join(AST, 'iconsets'), os.path.join(app, 'iconsets'))
     print('Built dist/web/index.html (%d KB) and desktop/app/' % (len(html) // 1024))
 
 if __name__ == '__main__':

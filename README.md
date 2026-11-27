@@ -21,7 +21,8 @@ You can also use TES in a browser at **https://harishpulibanti.github.io/the-edi
 - **Tools:** QR codes, copy and paste style, grid, margins and snap, find and replace, present mode
 - **Pages:** A4 newsletters, 16:9 and 4:3 slides, Instagram and LinkedIn sizes, or any custom size
 - **Templates:** the four-page RupeeMetrics Monthly layout, ready for each new issue
-- **Elements:** text with the green serif accent (`*like this*`), 30+ shapes, 3D shapes, icons (Lucide), charts, tables, arrows and connectors
+- **Icons:** 33,000+ built in, from 19 open-licence sets (Material, Tabler, Bootstrap, IconPark, Unicons, Boxicons, Lucide and more), searchable all at once
+- **Elements:** text with the green serif accent (`*like this*`), 30+ shapes, 3D shapes, charts, tables, arrows and connectors
 - **Diagrams:** flowcharts, timelines, swimlanes, Gantt, SWOT, org charts, mind maps, KPI tiles, slide elements
 - **Frames:** shape frames, collage grids, device mock-ups, Polaroids and photo layouts
 - **Photo editing:** brightness, contrast, saturation, warmth, looks, colour wash, fades, crop to shape, blend modes

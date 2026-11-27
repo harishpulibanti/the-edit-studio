@@ -296,7 +296,7 @@ function elHTML(el,P,editMode){
   case 'logo':inner=logoSVG(el);break;
   case 'pattern':inner=patternSVG(el);if(el.fade&&el.fade!=='none'){const f=fadeMask(el.fade,el.fadeA??.55);st.push(`-webkit-mask-image:${f}`,`mask-image:${f}`);}break;
   case 'qr':inner=qrSVG(el);break;
-  case 'icon':st.push(`color:${el.color}`);inner=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:${esc(el.color)}" stroke-width="${+el.sw||2}" stroke-linecap="round" stroke-linejoin="round">${cleanSVG(el.svg)}</svg>`;break;
+  case 'icon':st.push(`color:${el.color}`);if(el.fillIcon){inner=`<svg viewBox="${esc(el.vb||'0 0 24 24')}" fill="currentColor" style="color:${esc(el.color)}">${cleanSVG(el.svg)}</svg>`;break;}inner=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:${esc(el.color)}" stroke-width="${+el.sw||2}" stroke-linecap="round" stroke-linejoin="round">${cleanSVG(el.svg)}</svg>`;break;
  }
  {const fx=fxCSS(el);if(el.__ts&&el.__ts.length){const ti=fx.findIndex(x=>x.startsWith('text-shadow:'));if(ti>=0)fx[ti]+=','+el.__ts.join(',');else fx.push('text-shadow:'+el.__ts.join(','));}delete el.__ts;st.push(...fx);}
  if(el.lt!=null&&el.lt!==''&&['rect','ellipse','shape'].includes(el.type))inner+=labelHTML(el);
@@ -663,7 +663,8 @@ function renderDrawer(){
  }else if(tab==='diagrams'){
   h+=diagDrawer();
  }else if(tab==='icons'){
-  h+=`<h3>Icons</h3><input class="fld" id="iconq" placeholder="Search 1,500 icons: rupee, chart, home…" value="${esc(iconQ)}" spellcheck="false"><div class="hint">Lucide icon set, free for any use. Recolour and resize without losing quality.</div><div class="icongrid" id="icongrid"><div class="hint">Loading icons…</div></div>`;
+  h+=`<h3>Icons</h3><div class="row" style="margin-bottom:8px"><select class="fld" id="iconset"><option value="lucide" ${iconSet==='lucide'?'selected':''}>Lucide · line icons</option><option value="all" ${iconSet==='all'?'selected':''}>Search every set · 33,000+ icons</option>${ICON_SETS.map(s=>`<option value="${s[0]}" ${iconSet===s[0]?'selected':''}>${s[1]} · ${s[3].toLocaleString('en-IN')}</option>`).join('')}</select></div>
+  <input class="fld" id="iconq" placeholder="${iconSet==='all'?'Search all sets: rupee, chart, home…':'Search: rupee, chart, home…'}" value="${esc(iconQ)}" spellcheck="false"><div class="hint" id="iconlic">${iconSetHint()}</div><div class="icongrid" id="icongrid"><div class="hint">Loading icons…</div></div>`;
  }else if(tab==='photos'){
   h+=photoPanelHTML();
  }else if(tab==='uploads'){
@@ -678,11 +679,12 @@ function renderDrawer(){
   h+=`<h3>How it works</h3><div class="hint" style="font-size:13px;line-height:1.6">Pick a layout from Templates, click anything on a page to select it, drag to move, pull the handles to resize, and use the panel on the right to change fonts, colours and sizes. Double-click text to type straight onto the page.</div>
   <h3>Shortcuts</h3><div class="kbd">
   <kbd>Ctrl Z</kbd> undo · <kbd>Ctrl Y</kbd> redo<br><kbd>Ctrl C</kbd> <kbd>Ctrl V</kbd> copy, paste<br><kbd>Ctrl D</kbd> duplicate · <kbd>Del</kbd> delete<br><kbd>Ctrl G</kbd> group · <kbd>Ctrl Shift G</kbd> ungroup<br><kbd>Ctrl A</kbd> select all on page<br><kbd>Arrows</kbd> nudge · <kbd>Shift</kbd> ×10<br><kbd>Ctrl ]</kbd> <kbd>Ctrl [</kbd> forward, backward<br><kbd>Ctrl S</kbd> save · <kbd>Ctrl +/−</kbd> zoom<br><kbd>Shift</kbd> while dragging locks axis · <kbd>Alt</kbd> turns off snapping<br><kbd>Esc</kbd> deselect / stop editing<br><kbd>Ctrl Alt C</kbd> <kbd>Ctrl Alt V</kbd> copy, paste style<br><kbd>Ctrl F</kbd> find and replace<br><kbd>Ctrl '</kbd> grid · <kbd>F5</kbd> present</div>
+  <h3>Icon credits</h3><div class="hint" style="font-size:12px;line-height:1.6">Built-in icon sets and their licences:<br>${ICON_SETS.map(s=>`${s[1]} (${s[2]})`).join(', ')}, Lucide (ISC). CC BY 4.0 sets ask for a credit if you publish their icons, for example "Icons: Boxicons, CC BY 4.0".</div>
   <h3>Text tricks</h3><div class="hint" style="font-size:13px;line-height:1.6">*like this* gives the green serif accent from your headlines. **like this** makes bold. Set the accent's font and colour in the panel on the right.</div>`;
  }
  d.innerHTML=h;
  if(tab==='elements'){const bc=$('#blurcol'),ba=$('#bluramt');if(bc){bc.addEventListener('change',()=>{blurCol=bc.value;renderDrawer();});ba.addEventListener('change',()=>{blurAmt=+ba.value;renderDrawer();});}}
- if(tab==='icons'){loadIcons().then(drawIcons);const q=$('#iconq');q.addEventListener('input',()=>{iconQ=q.value;drawIcons();});}
+ if(tab==='icons'){const q=$('#iconq');let qt;q.addEventListener('input',()=>{iconQ=q.value;clearTimeout(qt);qt=setTimeout(drawIconsAny,iconSet==='lucide'?0:180);});$('#iconset').addEventListener('change',e=>{iconSet=e.target.value;renderDrawer();});drawIconsAny();}
  if(tab==='photos'){const q=$('#photoq');if(q){q.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();photoSearch(true);}});}drawPhotoResults();}
  $$('[data-thumb]',d).forEach(t=>{const pg=t.firstElementChild;pg.style.transform=`scale(${t.clientWidth/794})`;});
 }
@@ -706,6 +708,7 @@ $('#drawer').addEventListener('click',e=>{
  else if(b=t.closest('[data-frm]')){const [c,i]=b.dataset.frm.split(':');const d=FRAMES[c][1][+i];const els=d[2](TH());const g=uid();els.forEach(e=>e.g=g);placeNew(els);toast('Drag photos onto the frames, or select the group and click photos in Uploads to fill them in order.');}
  else if(b=t.closest('[data-dcat]')){diagCat=b.dataset.dcat;renderDrawer();}
  else if(b=t.closest('[data-diag]'))insertDiagram(+b.dataset.diag);
+ else if(b=t.closest('[data-ficon]')){const [id,ic]=ICON_SHOWN[+b.dataset.ficon]||[];if(ic){const dark=isDark(normBg(page().bg).color);const sz=72,w=ic[2]>=ic[3]?sz:Math.round(sz*ic[2]/ic[3]),h=ic[3]>ic[2]?sz:Math.round(sz*ic[3]/ic[2]);placeNew([base('icon',0,0,w,h,{name:ic[0],icon:ic[0],set:id,svg:partsSVG(ic[4]),vb:`0 0 ${ic[2]} ${ic[3]}`,fillIcon:true,color:dark?C.green:C.greenD,sw:2})]);}}
  else if(b=t.closest('[data-icon]')){const n=b.dataset.icon,ic=ICONS.find(i=>i[0]===n);if(ic){const dark=page().bg.color.toLowerCase()!=='#ffffff';placeNew([ICO(n,ic[1],0,0,{color:dark?C.green:C.greenD})]);}}
  else if(b=t.closest('[data-ph]'))addPhoto(+b.dataset.ph,b);
  else if(b=t.closest('[data-pf]')){photoOpts[b.dataset.pf]=b.dataset.v;renderDrawer();if(photoState.q)photoSearch(true);}
@@ -832,7 +835,7 @@ function renderProps(){
   <div class="row"><label>Align</label><div class="seg">${['left','center','right'].map((a,i)=>`<button data-set="lal" data-v="${a}" class="${(e.lal||'center')===a?'on':''}">${svgI(['tl','tc','tr'][i])}</button>`).join('')}</div></div>
   <div class="row"><label>Position</label><div class="seg">${[['top','Top'],['center','Middle'],['bottom','Bottom']].map(([a,l])=>`<button data-set="lva" data-v="${a}" class="${(e.lva||'center')===a?'on':''}">${l}</button>`).join('')}</div></div>${rng('lp','Padding',e.lp??12,0,60,1)}`:''}`;
  if(ty!=='line'&&ty!=='arrow'&&ty!=='table')h+=fxPanel(e,ty,multi);
- if(ty==='icon')h+=`<hr class="s">${colorRow('color','Colour',e.color)}${rng('sw','Line weight',e.sw,.5,4,.25)}<div class="hint">Lucide icons, ISC licence: free to use in anything, no credit needed.</div>`;
+ if(ty==='icon')h+=`<hr class="s">${colorRow('color','Colour',e.color)}${e.fillIcon?`<div class="hint">${esc((ICON_SETS.find(s=>s[0]===e.set)||[,'Icon set'])[1])} icon, ${esc((ICON_SETS.find(s=>s[0]===e.set)||[,,'open'])[2])} licence.</div>`:`${rng('sw','Line weight',e.sw,.5,4,.25)}<div class="hint">Lucide icons, ISC licence: free to use in anything, no credit needed.</div>`}`;
  if(!multi&&e.type==='image'){const cr=(P.credits||{})[e.src];h+=`<hr class="s"><button class="btn" data-act="setbg" style="width:100%;margin-bottom:8px">Set as page background</button><button class="btn" data-act="saveimg" style="width:100%;margin-bottom:8px">Save original image file</button>${cr?`<h3>Credit</h3><div class="hint" style="user-select:text">${esc(creditLine(cr))}</div><button class="btn" data-act="addcredit" style="width:100%">Add credit line under the image</button>`:''}`;}
  h+=`<hr class="s"><button class="btn" data-act="pngsel" style="width:100%">Save ${multi?'selection':'this'} as transparent PNG</button>`;
  if(!multi)h+=`<hr class="s"><div class="row"><label>Layer name</label><div class="f"><input class="fld" data-k="name" value="${esc(e.name||'')}" placeholder="Optional"></div></div>`;
@@ -983,6 +986,44 @@ async function loadIcons(){
  try{const r=await fetch('icons.json');ICONS=await r.json();}catch{ICONS=[];const g=$('#icongrid');if(g)g.innerHTML='<div class="hint">The icon library could not load here.</div>';}
  return ICONS;
 }
+/* ---- built-in icon sets (from the Figma pack, open licences only) ---- */
+const ICON_SETS=[['material','Material Design','Apache 2.0',6595],['tabler','Tabler','MIT',8430],['bootstrap','Bootstrap','MIT',1521],['iconpark','IconPark','Apache 2.0',2437],['unicons','Unicons','Apache 2.0',1900],['lets','Lets Icons','CC BY 4.0 · Leonid Tsvetkov',1693],['boxicons','Boxicons','CC BY 4.0 · Atisa',1634],['lineawesome','Line Awesome','MIT',1544],['coreui','CoreUI','CC BY 4.0 · creativeLabs',1384],['ionicons','Ionicons','MIT',1332],['jam','Jam','MIT',940],['huge','Hugeicons','MIT',519],['icomoon','IcoMoon Free','CC BY 4.0 · Keyamoon',491],['eva','Eva','MIT',490],['coolicons','coolicons','CC BY 4.0 · Kryston Schwarze',442],['feather','Feather','MIT',286],['ikonate','Ikonate','MIT',266],['openiconic','Open Iconic','MIT',223]];
+let iconSet='lucide';const SETC={};let SETIDX=null;
+async function loadAsset(p){if(window.__readAsset)return JSON.parse(await window.__readAsset(p));const r=await fetch(p);if(!r.ok)throw new Error(r.status);return r.json();}
+async function loadSet(id){if(!SETC[id])SETC[id]=loadAsset(`iconsets/${id}.json`).catch(e=>{delete SETC[id];throw e;});return SETC[id];}
+function iconSetHint(){if(iconSet==='lucide')return 'Lucide, ISC licence: free for any use. Line icons whose weight you can change.';if(iconSet==='all')return 'Type a word to search all 18 sets at once. The first search downloads the icon data, so it can take a moment.';const s=ICON_SETS.find(x=>x[0]===iconSet);return s?`${s[1]}, ${s[2]} licence. Free to use; credits are listed in Help.`:'';}
+const partsSVG=parts=>parts.map(p=>typeof p==='string'?`<path d="${p}"/>`:`<path d="${p[0]}"${p[1]?' fill-rule="evenodd"':''}${p[2]!==1?` opacity="${p[2]}"`:''}/>`).join('');
+let ICON_SHOWN=[];
+async function drawIconsAny(){
+ if(iconSet==='lucide'){await loadIcons();drawIcons();return;}
+ const g=$('#icongrid');if(!g)return;const q=iconQ.trim().toLowerCase(),ws=q.split(/\s+/).filter(Boolean);const my=++drawIconsAny.n;
+ const match=(nm,cat)=>ws.every(w=>nm.includes(w)||(cat||'').includes(w));
+ try{
+  let res=[];
+  if(iconSet==='all'){
+   if(!ws.length){g.innerHTML='<div class="hint" style="grid-column:1/-1">Type what you need, for example <b>rupee</b>, <b>wallet</b>, <b>growth</b> or <b>calendar</b>.</div>';return;}
+   g.innerHTML='<div class="hint" style="grid-column:1/-1">Searching…</div>';
+   if(!SETIDX)SETIDX=await loadAsset('iconsets/index.json');
+   const hits=[];for(const s of SETIDX){s.names.forEach((n,i)=>{const [nm,cat]=n.split('~');if(match(nm,cat))hits.push([s.id,i,nm]);});}
+   hits.sort((a,b)=>(b[2].startsWith(ws[0])?1:0)-(a[2].startsWith(ws[0])?1:0));
+   const top=hits.slice(0,160);const need=[...new Set(top.map(h=>h[0]))];
+   if(need.length)g.innerHTML=`<div class="hint" style="grid-column:1/-1">Loading ${need.length} set${need.length>1?'s':''}…</div>`;
+   const sets=Object.fromEntries(await Promise.all(need.map(async id=>[id,await loadSet(id)])));
+   res=top.map(([id,i])=>[id,sets[id][i]]);
+   if(my!==drawIconsAny.n)return;
+   g.innerHTML=hits.length?'':'<div class="hint" style="grid-column:1/-1">No icons match. Try a simpler word.</div>';
+   if(hits.length>160)g.insertAdjacentHTML('beforeend',`<div class="hint" style="grid-column:1/-1">Showing 160 of ${hits.length.toLocaleString('en-IN')}. Add a word to narrow it down.</div>`);
+  }else{
+   g.innerHTML='<div class="hint" style="grid-column:1/-1">Loading set…</div>';
+   const set=await loadSet(iconSet);if(my!==drawIconsAny.n)return;
+   const all=ws.length?set.filter(ic=>match(ic[0],ic[1])):set;res=all.slice(0,240).map(ic=>[iconSet,ic]);
+   g.innerHTML=all.length>240?`<div class="hint" style="grid-column:1/-1">Showing 240 of ${all.length.toLocaleString('en-IN')}${ws.length?'':'. Search to find more'}.</div>`:all.length?'':'<div class="hint" style="grid-column:1/-1">No icons match.</div>';
+  }
+  ICON_SHOWN=res;
+  g.insertAdjacentHTML('beforeend',res.map(([id,ic],i)=>`<button data-ficon="${i}" title="${esc(ic[0])}${ic[1]?' · '+esc(ic[1]):''}${iconSet==='all'?' · '+esc((ICON_SETS.find(s=>s[0]===id)||[])[1]||id):''}"><svg viewBox="0 0 ${ic[2]} ${ic[3]}" fill="currentColor">${partsSVG(ic[4])}</svg></button>`).join(''));
+ }catch(e){if(my===drawIconsAny.n)g.innerHTML='<div class="hint" style="grid-column:1/-1">These icons could not load here. They work in the PC app and on the web version.</div>';}
+}
+drawIconsAny.n=0;
 function drawIcons(){
  const g=$('#icongrid');if(!g||!ICONS||!ICONS.length)return;
  const q=iconQ.trim().toLowerCase();let list;

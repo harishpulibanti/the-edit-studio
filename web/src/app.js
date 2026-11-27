@@ -9,7 +9,7 @@ const FONT_CSS=$('#fontcss').textContent;
 const C={bg:'#060b16',ink:'#eaf0fb',muted:'#9aa4b5',green:'#2fdc98',greenD:'#10a26a',gold:'#ddaf54',navy:'#0a1a33',card:'#10151f',line:'rgba(255,255,255,0.12)',slate:'#5f697a',body:'#3b4658'};
 const FONTS=['Instrument Sans','Instrument Serif','Geist Mono','Georgia','Arial','Verdana','Trebuchet MS','Times New Roman','Courier New'];
 const STACK={'Instrument Sans':"'Instrument Sans',system-ui,sans-serif",'Instrument Serif':"'Instrument Serif',Georgia,serif",'Geist Mono':"'Geist Mono',ui-monospace,monospace"};
-const fstack=f=>STACK[f]||`'${f}',sans-serif`;
+const fstack=f=>STACK[f]||`'${f}',${(typeof FONTMAP!=='undefined'&&FONTMAP[f]&&FONT_FALLBACK[FONTMAP[f][1]])||'sans-serif'}`;
 const DEF_PALETTE=['#060b16','#0a1a33','#10151f','#ffffff','#eaf0fb','#9aa4b5','#5f697a','#2fdc98','#10a26a','#ddaf54','#c0304a','#e0911b'];
 const ICON={
  up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -724,7 +724,7 @@ $('#drawer').addEventListener('click',e=>{
 /* ============ properties (right) ============ */
 const num=(k,l,v,step=1,min='')=>`<label>${l}<input class="fld" type="number" data-k="${k}" data-t="n" value="${v}" step="${step}" ${min!==''?`min="${min}"`:''}></label>`;
 function colorRow(k,l,v){const hex=/^#[0-9a-f]{6}$/i.test(v)?v:'#000000';return `<div class="row"><label>${l}</label><div class="f"><input type="color" data-k="${k}" value="${hex}"><input class="fld" data-k="${k}" value="${esc(v)}" spellcheck="false"></div></div><div class="sw">${P.palette.map(c=>`<button style="background:${c}" data-sw="${k}" data-c="${c}" title="${c}"></button>`).join('')}</div>`;}
-const fontSel=(k,v)=>`<select class="fld" data-k="${k}">${FONTS.map(f=>`<option ${f===v?'selected':''}>${f}</option>`).join('')}</select>`;
+const fontSel=(k,v)=>fontBtn(k,v);
 const chk=(k,l,v)=>`<label class="chk"><input type="checkbox" data-k="${k}" data-t="b" ${v?'checked':''}>${l}</label>`;
 const rng=(k,l,v,min,max,step)=>`<div class="row"><label>${l}</label><div class="f"><input type="range" data-k="${k}" data-t="n" min="${min}" max="${max}" step="${step}" value="${v}"></div></div>`;
 let ai=null,dl=null,desk=null,fsOn=false;
@@ -906,6 +906,7 @@ props.addEventListener('click',e=>{
  else if(b=t.closest('[data-bgt]')){const bg=normBg(page().bg);bg.type=b.dataset.bgt;if(bg.type!=='solid'&&!bg.c2)bg.c2=shade(bg.color,isDark(bg.color)?.25:-.15);commit();updatePageBg(cur);renderProps();}
  else if(b=t.closest('[data-gdel]')){normBg(page().bg).glows.splice(+b.dataset.gdel,1);commit();updatePageBg(cur);renderProps();}
  else if(b=t.closest('[data-tfx]')){const k=b.dataset.tfx;selEls().filter(x=>x.type==='text').forEach(el=>{if(k==='none')delete el.tfx;else el.tfx={...(el.tfx&&el.tfx.k===k?el.tfx:{}),k};refreshEl(el);});commit();renderOverlays();renderProps();}
+ else if(b=t.closest('[data-fontk]'))openFontPicker(b,b.dataset.fontk);
  else if(b=t.closest('[data-ai]'))aiRewrite(b.dataset.ai,b);
  else if(b=t.closest('[data-look]')){const l=IMG_LOOKS.find(x=>x[0]===b.dataset.look);selEls().filter(x=>x.type==='image').forEach(el=>{const z=el.adj||{};el.adj={zoom:z.zoom,fh:z.fh,fv:z.fv,...l[2]};refreshEl(el);});commit();renderProps();}
  else if(b=t.closest('[data-fxp]')){const p=FX_PRESETS.find(x=>x[0]===b.dataset.fxp);selEls().forEach(el=>{el.ef=p[2](el);delete el.shadow;refreshEl(el);});commit();renderOverlays();renderProps();}
@@ -977,6 +978,7 @@ window.addEventListener('paste',e=>{
 %%DIAGRAMS%%
 %%FRAMES%%
 %%EXTRAS%%
+%%FONTS%%
 /* ============ icon library (Lucide, ISC) ============ */
 let ICONS=null,iconQ='';
 const FEATURED='indian-rupee piggy-bank wallet landmark trending-up trending-down chart-line chart-column chart-pie chart-candlestick calculator coins banknote credit-card receipt hand-coins briefcase building-2 shield-check target lightbulb book-open graduation-cap house car plane heart-pulse umbrella scale gem percent calendar clock alarm-clock mail phone globe linkedin instagram youtube twitter facebook message-circle users user star award rocket check circle-check x arrow-right arrow-up-right info triangle-alert sparkles flag gift sprout leaf baby'.split(' ');
@@ -1296,7 +1298,7 @@ async function renderClean(pi){
 async function shot(pi,type='png',ratio=2){
  if(!window.htmlToImage)throw new Error('The image library did not load. Check your internet connection and try again.');
  const n=await renderClean(pi);
- const o={pixelRatio:ratio,fontEmbedCSS:FONT_CSS,width:PW,height:PH,cacheBust:false};
+ const o={pixelRatio:ratio,fontEmbedCSS:await fontEmbedCSS(P.pages[pi].els),width:PW,height:PH,cacheBust:false};
  return type==='jpeg'?htmlToImage.toJpeg(n,{...o,quality:.92}):htmlToImage.toPng(n,o);
 }
 async function shotSel(els){
@@ -1306,19 +1308,20 @@ async function shotSel(els){
  const W=Math.ceil(b.w+pad*2),H=Math.ceil(b.h+pad*2);
  host.innerHTML=`<div class="page" style="width:${W}px;height:${H}px;background:transparent">${els.map(e=>elHTML({...e,x:e.x-b.x+pad,y:e.y-b.y+pad,hidden:false},P,false)).join('')}</div>`;
  const n=host.firstElementChild;await document.fonts.ready;await Promise.all($$('img',n).map(i=>i.decode?i.decode().catch(()=>{}):null));
- return htmlToImage.toPng(n,{pixelRatio:3,fontEmbedCSS:FONT_CSS,width:W,height:H,cacheBust:false});
+ return htmlToImage.toPng(n,{pixelRatio:3,fontEmbedCSS:await fontEmbedCSS(els),width:W,height:H,cacheBust:false});
 }
 const dataURLtoBlob=u=>{const [h,b]=u.split(',');const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]});};
-function standaloneHTML(){
+async function standaloneHTML(){
+ const FCSS=await fontEmbedCSS(P.pages.flatMap(pg=>pg.els));
  const css=`*{box-sizing:border-box}body{margin:0;background:#0b0f17;display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px 0}.wrap{width:min(${PW}px,100vw);overflow:hidden}.page{width:${PW}px;height:${PH}px;position:relative;overflow:hidden;transform-origin:0 0;background:#fff}.el{position:absolute;transform-origin:50% 50%}.el-text{white-space:pre-wrap;overflow-wrap:break-word}.el-text b{font-weight:700}.el-image{overflow:hidden}.el-image img{width:100%;height:100%;display:block}.el svg{display:block;width:100%;height:100%;overflow:visible}@media print{@page{size:${PW*.75}pt ${PH*.75}pt;margin:0}body{padding:0;gap:0;background:#fff}.wrap{width:auto;height:auto!important}.page{transform:none!important;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
  const js=`function f(){document.querySelectorAll('.wrap').forEach(w=>{const s=Math.min(1,w.clientWidth/${PW});w.style.height=${PH}*s+'px';w.firstElementChild.style.transform='scale('+s+')';});}addEventListener('resize',f);f();`;
- return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(P.name)}</title><style>${FONT_CSS}</style><style>${css}</style></head><body>${P.pages.map(pg=>`<div class="wrap">${pageHTML(pg,P,false)}</div>`).join('')}<script>${js}<\/script></body></html>`;
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(P.name)}</title><style>${FCSS}</style><style>${css}</style></head><body>${P.pages.map(pg=>`<div class="wrap">${pageHTML(pg,P,false)}</div>`).join('')}<script>${js}<\/script></body></html>`;
 }
 async function doExport(kind){
  const nm=safeName(P.name);
  try{
   if(kind==='json'){await deliver(nm+'.tes.json',new Blob([projJSON()],{type:'application/json'}),{folder:''});return;}
-  if(kind==='html'){await deliver(nm+'.html',new Blob([standaloneHTML()],{type:'text/html'}));return;}
+  if(kind==='html'){await deliver(nm+'.html',new Blob([await standaloneHTML()],{type:'text/html'}));return;}
   if(kind==='print'){const ph=$('#printhost');ph.innerHTML=`<style>@page{size:${PW*.75}pt ${PH*.75}pt;margin:0}</style>`+P.pages.map(pg=>pageHTML(pg,P,false)).join('');await document.fonts.ready;try{await desk.window.print();}catch(e){toast('Printing is not available right now: '+(e.message||e));}ph.innerHTML='';return;}
   if(kind==='pngsel'){const els=selEls();if(!els.length)return;toast('Rendering…');const u=await shotSel(els);await deliver(`${nm} - ${safeName(els.length===1?(els[0].name||els[0].icon||els[0].type):'selection')}.png`,dataURLtoBlob(u));return;}
   if(kind==='jpg1'){toast('Rendering page '+(cur+1)+'…');const u=await shot(cur,'jpeg',2);await deliver(`${nm} - page ${cur+1}.jpg`,dataURLtoBlob(u));return;}
@@ -1363,7 +1366,7 @@ window.__rms={shot,shotSel,selEls,renderPages,commit,standaloneHTML,get P(){retu
 let saved=null;try{saved=JSON.parse(localStorage.getItem('rmstudio:current')||'null');}catch{}
 P=saved&&Array.isArray(saved.pages)?saved:newProject('issue');
 delete P.app;delete P.saved;P.palette=P.palette||[...DEF_PALETTE];P.images=P.images||{};
-applySize();last=snapState();updUndo();
+applySize();last=snapState();updUndo();loadFontCat();
 document.fonts.ready.then(()=>{renderAll();fitZoom();setStatus(saved?'Picked up where you left off':'Not saved yet');});
 renderAll();
 }

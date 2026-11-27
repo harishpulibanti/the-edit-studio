@@ -28,4 +28,5 @@ const downloads={save:async({filename,data})=>{const p=await ipcRenderer.invoke(
  const buf=typeof data==='string'?Buffer.from(data,'utf8'):data instanceof Blob?Buffer.from(await data.arrayBuffer()):Buffer.from(data);await fsp.writeFile(p,buf);return {status:'saved'};}};
 // Icon sets and other app files, read from disk (fetch cannot read local files).
 window.__readAsset=p=>fsp.readFile(path.join(__dirname,'app',String(p).replace(/\.\.+/g,'')),'utf8');
+window.__readAssetB64=p=>fsp.readFile(path.join(__dirname,'app',String(p).replace(/\.\.+/g,''))).then(b=>b.toString('base64'));
 window.claude={use:async n=>n==='desktop'?desktop:n==='downloads'?downloads:null};

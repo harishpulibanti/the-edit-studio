@@ -39,6 +39,7 @@ def page():
     js = js.replace('%%DIAGRAMS%%', rd(SRC, 'diagrams.js').replace('%%MINI%%', rd(AST, 'mini_icons.json')))
     js = js.replace('%%FRAMES%%', rd(SRC, 'frames.js'))
     js = js.replace('%%EXTRAS%%', rd(SRC, 'extras.js'))
+    js = js.replace('%%FONTS%%', rd(SRC, 'fonts.js').replace('%%RANGES%%', rd(AST, 'gfont_ranges.json')))
     html = rd(SRC, 'src.html')
     html = html.replace('%%FONTCSS%%', font_css())
     html = html.replace('%%PHOTO%%', 'data:image/jpeg;base64,' + b64(AST, 'photo.jpg'))
@@ -58,7 +59,7 @@ LOCAL = {
     'qrcode': ('qrcode-generator/qrcode.js', 'qrcode.js'),
 }
 CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'self\' \'unsafe-inline\'; '
-       'style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src data:; connect-src \'self\' data: blob:">\n')
+       'style-src \'self\' file: \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' file: data:; connect-src \'self\' data: blob:">\n')
 
 def main():
     html = page()
@@ -72,6 +73,8 @@ def main():
     shutil.copy(os.path.join(AST, 'icons.json'), web)
     shutil.rmtree(os.path.join(web, 'iconsets'), ignore_errors=True)
     shutil.copytree(os.path.join(AST, 'iconsets'), os.path.join(web, 'iconsets'))
+    shutil.rmtree(os.path.join(web, 'fonts'), ignore_errors=True)
+    shutil.copytree(os.path.join(AST, 'gfonts'), os.path.join(web, 'fonts'))
     if '--web-only' in sys.argv:
         print('Built dist/web/index.html (%d KB)' % (len(html) // 1024))
         return
@@ -93,6 +96,7 @@ def main():
         f.write('window.__ICONS=' + rd(AST, 'icons.json') + ';')
     shutil.copy(os.path.join(ROOT, 'desktop', 'build', 'icon.png'), os.path.join(app, 'icon.png'))
     shutil.copytree(os.path.join(AST, 'iconsets'), os.path.join(app, 'iconsets'))
+    shutil.copytree(os.path.join(AST, 'gfonts'), os.path.join(app, 'fonts'))
     print('Built dist/web/index.html (%d KB) and desktop/app/' % (len(html) // 1024))
 
 if __name__ == '__main__':

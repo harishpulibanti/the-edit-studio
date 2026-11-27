@@ -17,6 +17,7 @@ You can also use TES in a browser at **https://harishpulibanti.github.io/the-edi
 
 - **Backgrounds:** solid, gradient and radial fills, up to four soft light glows (like the newsletter's mint corner), photo backgrounds with blur and darkening, 17 patterns, film grain, and 25 presets
 - **Patterns and decor:** dots, halftones, waves, zigzags, echo outlines, sunbursts and more, in any shape
+- **Fonts:** 1,000+ fonts built in and working offline, with a searchable picker that previews each font, tabs for Cinematic, Sans, Serif, Display, Handwriting, Mono and Hindi & Tamil, and a Recent list. Fonts used in a design are embedded in its exports.
 - **Text effects:** shadow, lift, hollow, splice, outline, echo, glitch, neon, background box, curved text and gradient text
 - **Tools:** QR codes, copy and paste style, grid, margins and snap, find and replace, present mode
 - **Pages:** A4 newsletters, 16:9 and 4:3 slides, Instagram and LinkedIn sizes, or any custom size
@@ -35,8 +36,8 @@ Designs are saved to **Documents › TES**; exports go to **Documents › TES �
 ## How the repo is organised
 
 ```
-web/src/        the app: src.html (layout and styles), app.js, diagrams.js, frames.js
-web/assets/     fonts, icon library, template photos
+web/src/        the app: src.html (layout and styles), app.js, diagrams.js, frames.js, extras.js, fonts.js
+web/assets/     brand fonts, font library (gfonts), icon library, template photos
 scripts/build.py  assembles everything into dist/web (browser) and desktop/app (offline)
 desktop/        the Windows app (Electron): main.js, preload.js, installer settings
 .github/workflows/  builds the Windows installer and the web version automatically

@@ -33,7 +33,7 @@ TES bundles or loads the following open-source work. Each keeps its own licence.
 | [Electron](https://www.electronjs.org) | Windows app shell | MIT License |
 | [electron-builder](https://www.electron.build) / [electron-updater](https://www.electron.build/auto-update) | Installer and automatic updates | MIT License |
 
-Fonts are embedded in the app through the [Fontsource](https://fontsource.org) packages.
+Fonts are embedded in the app through the [Fontsource](https://fontsource.org) packages. The font library adds 1,000 Google Fonts families under the SIL Open Font License 1.1, Apache License 2.0 or Ubuntu Font Licence 1.0; each one is listed with its licence in [FONT-LICENSES.md](FONT-LICENSES.md).
 Photos found through the in-app search come from [Openverse](https://openverse.org); each keeps the licence shown with it.
 
 The built-in icon sets were taken from the "+65,000 Free Icons" Figma community file and kept only where the original set's licence allows redistribution. Brand logos in some sets remain trademarks of their owners.

@@ -39,9 +39,9 @@ desktop/        the Windows app (Electron): main.js, preload.js, installer setti
 
 ## Releasing a new version
 
-1. Make your changes under `web/src` and push them to `main`. GitHub builds a test installer you can download from the run's **Artifacts**, and refreshes the web version.
-2. When you're happy, create a tag such as `v1.0.1` and push it (or draft a release on GitHub with a new `v…` tag).
-3. GitHub builds the installer and publishes the release. Installed copies of TES find it, download it and offer to restart.
+1. Make your changes under `web/src` and push them to `main`. GitHub builds a test installer (download it from the run's **Artifacts**) and refreshes the web version.
+2. When you're ready to release, raise `"version"` in `desktop/package.json` (for example `1.0.0` → `1.0.1`) and push.
+3. GitHub sees the new version, builds the installer and publishes it as release `v1.0.1`. Installed copies of TES find it, download it and offer to restart.
 
 ## Building on your own computer
 

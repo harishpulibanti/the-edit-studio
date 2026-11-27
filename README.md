@@ -1,0 +1,58 @@
+# TES – The Edit Studio
+
+A Canva-style design studio for **RupeeMetrics**: newsletters, slide decks and social posts, with the RupeeMetrics brand built in.
+
+## Download for Windows
+
+Get the latest installer from **[Releases](https://github.com/harishpulibanti/the-edit-studio/releases/latest)**:
+
+- `TES-Setup-x.y.z.exe` installs TES for your Windows account (no admin rights needed) and **updates itself** when a new release is published.
+- `TES-Portable-x.y.z.exe` runs without installing. It does not update itself.
+
+Windows may show "Windows protected your PC" the first time, because the app is not code-signed. Choose **More info → Run anyway**.
+
+You can also use TES in a browser at **https://harishpulibanti.github.io/the-edit-studio/**. In the browser, designs are saved as files you download, and photo search is not available.
+
+## What it does
+
+- **Pages:** A4 newsletters, 16:9 and 4:3 slides, Instagram and LinkedIn sizes, or any custom size
+- **Templates:** the four-page RupeeMetrics Monthly layout, ready for each new issue
+- **Elements:** text with the green serif accent (`*like this*`), 30+ shapes, 3D shapes, icons (Lucide), charts, tables, arrows and connectors
+- **Diagrams:** flowcharts, timelines, swimlanes, Gantt, SWOT, org charts, mind maps, KPI tiles, slide elements
+- **Frames:** shape frames, collage grids, device mock-ups, Polaroids and photo layouts
+- **Photo editing:** brightness, contrast, saturation, warmth, looks, colour wash, fades, crop to shape, blend modes
+- **Effects:** shadows, glow, 3D depth, bevel, gloss, outlines, blur
+- **Export:** PDF, PNG (page, selection or all pages), web page, and the editable project file
+- **Free photo search** (Windows app) through Openverse, with licence credits kept
+
+Designs are saved to **Documents › TES**; exports go to **Documents › TES › Exports**.
+
+## How the repo is organised
+
+```
+web/src/        the app: src.html (layout and styles), app.js, diagrams.js, frames.js
+web/assets/     fonts, icon library, template photos
+scripts/build.py  assembles everything into dist/web (browser) and desktop/app (offline)
+desktop/        the Windows app (Electron): main.js, preload.js, installer settings
+.github/workflows/  builds the Windows installer and the web version automatically
+```
+
+## Releasing a new version
+
+1. Make your changes under `web/src` and push them to `main`. GitHub builds a test installer you can download from the run's **Artifacts**, and refreshes the web version.
+2. When you're happy, create a tag such as `v1.0.1` and push it (or draft a release on GitHub with a new `v…` tag).
+3. GitHub builds the installer and publishes the release. Installed copies of TES find it, download it and offer to restart.
+
+## Building on your own computer
+
+You need Node.js 20 and Python 3.
+
+```
+cd desktop
+npm install
+npm run prebuild   # builds the app from web/src
+npm start          # opens TES
+npm run dist       # makes the installer in desktop/dist
+```
+
+See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the open-source fonts, icons and libraries TES uses.

@@ -1,0 +1,49 @@
+{
+  "name": "tes-edit-studio",
+  "productName": "TES - The Edit Studio",
+  "version": "1.0.0",
+  "description": "TES - The Edit Studio: a design studio for newsletters, slides and social posts",
+  "author": "Harish Kumar Pulibanti (RupeeMetrics)",
+  "homepage": "https://github.com/harishpulibanti/the-edit-studio",
+  "repository": "https://github.com/harishpulibanti/the-edit-studio",
+  "main": "main.js",
+  "scripts": {
+    "prebuild": "cd .. && python scripts/build.py",
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "release": "electron-builder --win --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "html-to-image": "1.11.11",
+    "jspdf": "2.5.1",
+    "jszip": "3.10.1"
+  },
+  "build": {
+    "appId": "com.rupeemetrics.tes",
+    "productName": "TES - The Edit Studio",
+    "executableName": "TES",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "publish": [{"provider": "github", "owner": "harishpulibanti", "repo": "the-edit-studio", "releaseType": "release"}],
+    "win": {
+      "target": [{"target": "nsis", "arch": ["x64"]}, {"target": "portable", "arch": ["x64"]}],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TES - The Edit Studio",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "TES-Setup-${version}.${ext}"
+    },
+    "portable": {"artifactName": "TES-Portable-${version}.${ext}"}
+  }
+}

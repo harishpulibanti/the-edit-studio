@@ -2,6 +2,19 @@
 const FONT_RANGES=%%RANGES%%;
 let FONTCAT=null;const FONTMAP={};
 async function loadFontCat(){if(FONTCAT)return FONTCAT;try{FONTCAT=await loadAsset('fonts/catalog.json');FONTCAT.forEach(f=>FONTMAP[f[0]]=f);}catch{FONTCAT=[];}return FONTCAT;}
+/* Pack mode (Claude-hosted copy): fonts arrive in packs of base64 woff2 instead of one file each. */
+const FONT_B64={};const PACKS={map:null,got:{}};
+async function ensureFont(fam){
+ if(!window.__FONTPACKS||!FONTMAP[fam])return;
+ if(!PACKS.map)PACKS.map=await loadAsset('fonts/packs.json');
+ const id=PACKS.map[fam];if(id==null)return;
+ if(!PACKS.got[id])PACKS.got[id]=(async()=>{const pk=await loadAsset('fonts/p/'+id+'.json');
+  for(const [f,faces] of Object.entries(pk.fams))for(const [fn,w,st,sub] of faces){const b=pk.b64[fn];if(!b)continue;FONT_B64[fn]=b;
+   const bin=Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+   try{const ff=new FontFace(f,bin.buffer,{style:st,weight:String(w),unicodeRange:FONT_RANGES[sub]||'U+0-10FFFF'});document.fonts.add(ff);ff.load().catch(()=>{});}catch{}}})().catch(()=>{delete PACKS.got[id];});
+ return PACKS.got[id];
+}
+async function ensureFonts(list){await loadFontCat();await Promise.all([...new Set(list)].map(f=>ensureFont(f).catch(()=>{})));}
 const FONT_FALLBACK={serif:"Georgia,serif",mono:"ui-monospace,monospace",hand:"cursive",display:"sans-serif",sans:"sans-serif"};
 const FONT_SETS={
  brand:['Instrument Sans','Instrument Serif','Geist Mono'],
@@ -39,25 +52,29 @@ async function openFontPicker(btn,key){
  const box=$('.flist',fontPop);
  const draw=()=>{const list=fontList();fontIO?.disconnect();
   box.innerHTML=list.length?list.map(f=>`<button class="frow${f[0]===cur?' on':''}" data-fam="${esc(f[0])}"><span class="fn">${esc(f[0])}</span><small>${{sans:'Sans',serif:'Serif',display:'Display',hand:'Script',mono:'Mono'}[f[1]]||''}${f[4]&&f[4].length?' · '+f[4].map(s=>s==='devanagari'?'हिंदी':'தமிழ்').join(' '):''}</small></button>`).join(''):'<div class="hint">No fonts match.</div>';
-  fontIO=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){const n=$('.fn',en.target),fam=en.target.dataset.fam;n.style.fontFamily=`'${fam}',${FONT_FALLBACK[(FONTMAP[fam]||[])[1]]||'sans-serif'}`;fontIO.unobserve(en.target);}}),{root:box,rootMargin:'120px'});
+  fontIO=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){const n=$('.fn',en.target),fam=en.target.dataset.fam;ensureFont(fam);n.style.fontFamily=`'${fam}',${FONT_FALLBACK[(FONTMAP[fam]||[])[1]]||'sans-serif'}`;fontIO.unobserve(en.target);}}),{root:box,rootMargin:'120px'});
   $$('.frow',box).forEach(x=>fontIO.observe(x));};
  draw();
  const q=$('#fontq',fontPop);q.focus();q.addEventListener('input',()=>{fontQ=q.value;if(fontQ&&fontTab!=='all'&&!FONT_TABS.some(t=>t[0]===fontTab&&['sans','serif','display','hand','mono','indian'].includes(t[0]))){}draw();});
  fontPop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeFontPicker();}});
  fontPop.addEventListener('click',e=>{const t=e.target.closest('[data-ftab]');if(t){fontTab=t.dataset.ftab;$$('[data-ftab]',fontPop).forEach(b=>b.classList.toggle('on',b===t));draw();return;}
   const row=e.target.closest('[data-fam]');if(!row)return;const fam=row.dataset.fam;
-  document.fonts.load(`400 24px '${fam}'`).catch(()=>{}).finally(()=>{applyProp(key,fam);commit();pushRecent(fam);closeFontPicker();renderProps();setTimeout(()=>{measureTexts();renderOverlays();},300);});});
+  ensureFont(fam).catch(()=>{}).then(()=>document.fonts.load(`400 24px '${fam}'`)).catch(()=>{}).finally(()=>{applyProp(key,fam);commit();pushRecent(fam);closeFontPicker();renderProps();setTimeout(()=>{measureTexts();renderOverlays();},300);});});
 }
 function fontBtn(k,v){v=v||'Instrument Sans';return `<button class="fld fontbtn" data-fontk="${k}" data-cur="${esc(v)}" style="font-family:${esc(fstack(v))}">${esc(v)}</button>`;}
 document.fonts&&document.fonts.addEventListener('loadingdone',()=>{clearTimeout(window._fmt);window._fmt=setTimeout(()=>{if(!editing&&!drag){measureTexts();renderOverlays();}},120);});
 
 /* ---- embed the fonts a design uses into exports ---- */
-const FONT_B64={};
-async function fileB64(p){if(window.__readAssetB64)return window.__readAssetB64(p);const b=await (await fetch(p)).blob();return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b);});}
+async function fileB64(p){if(window.__FONTPACKS){const fn=p.replace(/^fonts\//,'');if(FONT_B64[fn])return FONT_B64[fn];throw new Error('missing font');}if(window.__readAssetB64)return window.__readAssetB64(p);const b=await (await fetch(p)).blob();return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b);});}
 function usedFonts(els){const s=new Set();els.forEach(e=>[e.font,e.acc&&e.acc.font,e.lfont].forEach(f=>{if(f&&FONTMAP[f])s.add(f);}));return [...s];}
 async function fontEmbedCSS(els){
  await loadFontCat();let css=FONT_CSS;
- for(const f of usedFonts(els)){for(const [fn,w,st,sub] of FONTMAP[f][5]){try{if(!FONT_B64[fn])FONT_B64[fn]=await fileB64('fonts/'+fn);css+=`@font-face{font-family:'${f}';font-style:${st};font-weight:${w};src:url(data:font/woff2;base64,${FONT_B64[fn]}) format('woff2');unicode-range:${FONT_RANGES[sub]||''}}\n`;}catch{}}
+ const uf=usedFonts(els);if(window.__FONTPACKS)await ensureFonts(uf);
+ for(const f of uf){for(const [fn,w,st,sub] of FONTMAP[f][5]){try{if(!FONT_B64[fn])FONT_B64[fn]=await fileB64('fonts/'+fn);css+=`@font-face{font-family:'${f}';font-style:${st};font-weight:${w};src:url(data:font/woff2;base64,${FONT_B64[fn]}) format('woff2');unicode-range:${FONT_RANGES[sub]||''}}\n`;}catch{}}
   try{await document.fonts.load(`400 20px '${f}'`);}catch{}}
  return css;
 }
+
+/* load fonts a design uses (pack mode) whenever pages render */
+if(window.__FONTPACKS){const _rp=renderPages;renderPages=function(){const r=_rp.apply(this,arguments);
+ (async()=>{await loadFontCat();const u=usedFonts(P.pages.flatMap(pg=>pg.els));if(!u.some(f=>!PACKS.map||!PACKS.got[PACKS.map[f]]))return;await ensureFonts(u);await document.fonts.ready;if(!editing&&!drag){measureTexts();renderOverlays();}})().catch(()=>{});return r;};}
